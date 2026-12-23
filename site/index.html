@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HERMES running coach</title>
+<meta name="claude:search" content="HERMES, a personal running coach for a marathon or half marathon. A setup screen takes the runner's name, race, goal time, mileage and lifting days, reads their COROS history, and builds a training plan with daily recommendations, optional conjugate lifting, pace targets, check-ins, questions by text or voice, and uploads to COROS. Dark heads-up display look in cyan and gold.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..100,300..700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050b0d;--deep:#0a171b;--line:#1d3a42;--ink:#e6f6f8;--dim:#9dbac0;--arc:#7fe7f5;--arc2:#1f7f90;--gold:#f5bd4f;--red:#ff7d69}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Saira,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,dl,dd,ol{margin:0;padding:0}
+h2{font-weight:500;font-size:clamp(28px,4vw,40px);line-height:1.08;text-wrap:balance;max-width:22em}
+h3{font-weight:600;font-size:18px}
+p{max-width:68ch}
+small,.dim{color:var(--dim)}small{font-size:14px}
+.band{padding:clamp(32px,5vw,68px) max(5vw,16px)}.in{max-width:1240px;margin:auto;display:grid;gap:24px}
+.band.lift{background:var(--deep)}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;max-width:1240px;margin:auto}
+h1{font-weight:300;font-size:30px;letter-spacing:.14em;color:var(--arc)}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--arc2);background:transparent;border-radius:3px;cursor:pointer}
+button:hover{background:#12313a}button:disabled{opacity:.55;cursor:default}
+button.go{background:var(--arc);border-color:var(--arc);color:#04191d;font-weight:600}button.go:hover{background:#b4f3fb}
+button[aria-pressed=true]{background:var(--arc2);border-color:var(--arc)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+input{min-height:48px;background:#071215;border:1px solid var(--arc2);border-radius:3px;padding:8px 14px;font-size:16px}
+[hidden]{display:none!important}
+#top{padding-top:18px;background:radial-gradient(900px 620px at 27% 52%,#0f3640,transparent 70%)}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;max-width:1240px;margin:14px auto 0}
+#ring{width:100%;max-width:560px;display:block;margin:auto}
+#cap{display:block;text-align:center;margin-top:8px}#ring text{font-family:inherit;fill:var(--ink)}#ring .wk{cursor:pointer}
+#sweep{transform-origin:300px 300px;animation:turn 90s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#sweep{animation:none}}
+#dir{display:grid;gap:14px}
+#dir h2{font-size:clamp(34px,5vw,52px);font-weight:600}
+.segs{list-style:none;display:grid;border-top:1px solid var(--line)}.segs li{padding:10px 0;border-bottom:1px solid var(--line)}
+.note{color:var(--gold);max-width:62ch}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#ask{display:grid;gap:14px}#askf{display:flex;flex-wrap:wrap;gap:10px}#askf input{flex:1 1 260px}
+#log{display:grid;gap:14px}#log div{white-space:pre-wrap;max-width:72ch}#log .me{color:var(--arc)}
+.days{list-style:none;display:grid}.days>li{border-top:1px solid var(--line)}
+.days summary,.rest{display:grid;grid-template-columns:7.5em 1fr auto;gap:12px;padding:13px 0;align-items:baseline;min-height:48px}
+.days summary{cursor:pointer;list-style:none}.days summary::-webkit-details-marker{display:none}.days summary:hover b{color:var(--arc)}
+.days .now{color:var(--gold)}.days b{font-weight:600}.key b{color:var(--arc)}.long b,.test b,.race b{color:var(--gold)}
+.more{display:grid;gap:10px;padding:0 0 18px;padding-inline-start:calc(7.5em + 12px)}
+#lf{display:grid;gap:12px}#lf div{display:grid;grid-template-columns:6em minmax(0,1fr) auto minmax(0,.7fr);gap:10px;align-items:center}#lf input{width:100%}#lf small{grid-column:2/-1}#lf button{justify-self:start}
+.gym{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:14px}.gym ul,.lifts{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+#plan{display:grid;gap:12px;padding:20px;background:#0d2229;border-radius:3px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.figs dt{color:var(--dim)}.figs dd.n{font-size:clamp(34px,6vw,64px);font-weight:300;line-height:1.05;color:var(--arc)}.figs div:nth-child(3) dd.n{color:var(--gold)}
+svg.ch{width:100%;display:block}svg.ch text{fill:var(--dim);font-size:13px;font-family:inherit}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,64px)}
+.two>div{display:grid;gap:14px;align-content:start}
+.pace{display:grid;grid-template-columns:1fr auto;gap:2px 16px;border-top:1px solid var(--line);padding:11px 0}.pace b{font-size:20px;font-weight:500;color:var(--arc)}.pace small{grid-column:1/-1}
+#verdict{font-size:20px;line-height:1.35}
+.split{display:grid;grid-template-columns:1fr auto;border-top:1px solid var(--line);padding:11px 0;gap:2px 16px}.split b{font-size:20px;font-weight:500;color:var(--gold)}.split small{grid-column:1/-1}
+@media(max-width:680px){.hero,.two{grid-template-columns:minmax(0,1fr)}#ring{max-width:390px}.figs{gap:14px}
+.days summary,.rest{grid-template-columns:5.6em 1fr auto}.more{padding-inline-start:0}}
+@media(max-width:460px){.figs{grid-template-columns:1fr}.figs div{border-top:1px solid var(--line);padding-top:12px}}
+.setup{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,5vw,72px);align-items:start;max-width:1240px;margin:clamp(20px,5vw,56px) auto 0}
+.setup>div{display:grid;gap:16px}
+#setup{min-height:100vh;padding-top:18px;background:radial-gradient(900px 620px at 20% 30%,#0f3640,transparent 70%)}
+#sf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}#sf label,#sf fieldset{display:grid;gap:6px;align-content:start;border:0;margin:0;padding:0}#sf .full{grid-column:1/-1}#sf input,#sf select{width:100%}
+select{font:inherit;color:inherit;min-height:48px;background:#071215;border:1px solid var(--arc2);border-radius:3px;padding:8px 14px;font-size:16px}
+#sf .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}#serr{color:var(--red)}#serr:empty{display:none}
+@media(max-width:680px){.setup{grid-template-columns:minmax(0,1fr)}}@media(max-width:460px){#sf{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<p id="wait" class="band dim" role="status">Loading your plan</p>
+<section class="band" id="setup" hidden>
+<header><h1 title="Health, Endurance and Running Mentor for Every Step">HERMES</h1><small id="sc" role="status"></small></header>
+<div class="setup"><div><h2>Tell me about you and your race</h2><p>I'll build a plan that starts from the running you do now and climbs in steps to race day.</p><p class="dim">HERMES is a Health, Endurance and Running Mentor for Every Step.</p><p class="dim">This is training guidance, not medical advice. If you are injured, pregnant, have a health condition or are new to running, talk to a doctor first.</p></div>
+<form id="sf" novalidate>
+<label class="full">Your name<input id="s-name" maxlength="40" autocomplete="given-name"></label>
+<label>Race<select id="s-dist"><option value="marathon">Marathon</option><option value="half">Half marathon</option></select></label>
+<label>Race date<input id="s-race" type="date"></label>
+<label>Goal time<input id="s-goal" inputmode="text" placeholder="4:00" autocomplete="off"><small>As h:mm or h:mm:ss</small></label>
+<label>Running days a week<select id="s-days"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+<label>Miles you run in a week now<input id="s-weekly" inputmode="decimal" autocomplete="off"></label>
+<label>Longest run in the last six weeks, in miles<input id="s-longest" inputmode="decimal" autocomplete="off"></label>
+<p class="full dim" id="shist" hidden></p>
+<label>Long run day<select id="s-longDay"><option value="sun">Sunday</option><option value="sat">Saturday</option></select></label>
+<label>Lifting days a week<select id="s-lift"><option value="0">None</option><option value="2">2</option><option value="3">3</option></select></label>
+<fieldset class="full"><legend>A recent race or hard effort, if you have one</legend><div class="pair"><select id="s-rd" aria-label="Recent race distance"><option value="">None</option><option value="3.1069">5K</option><option value="6.2137">10K</option><option value="13.1094">Half marathon</option><option value="26.2188">Marathon</option></select><input id="s-rt" aria-label="Recent race time" placeholder="Time, such as 52:30" autocomplete="off"></div><small id="srh">This sets your training paces. Without it they are an estimate.</small></fieldset>
+<p class="full" id="serr" role="alert"></p>
+<div class="row full"><button class="go" id="sgo">Build my plan</button><button type="button" id="scancel" hidden>Cancel</button></div>
+</form></div></section>
+<main id="app" hidden>
+<section class="band" id="top">
+<header><h1 title="Health, Endurance and Running Mentor for Every Step">HERMES</h1><div class="row"><small id="sync" role="status"></small><button id="upb" hidden>Upload plan to COROS</button><button id="syncb" hidden>Sync COROS</button></div></header>
+<div class="hero">
+<div><svg id="ring" viewBox="0 0 600 600" role="img" aria-label="Training plan ring. Longer blocks are bigger weeks."></svg><small id="cap">Planned miles for each week. Tap one to open it.</small></div>
+<div id="dir" aria-live="polite"></div>
+</div></section>
+
+<section class="band lift"><div class="in" id="ask">
+<h2>Ask, or tell me what changed</h2>
+<div id="log" aria-live="polite"></div>
+<form id="askf"><input id="q" autocomplete="off" aria-label="Message HERMES" placeholder="I can't run Thursday. What should I do?"><button type="button" id="mic" hidden>Dictate</button><button class="go" id="send">Ask</button><button type="button" id="stop" hidden>Stop</button></form>
+<div class="row" id="quick"></div>
+<small id="askn">Answers come from Claude, using your plan and COROS data. HERMES can move or change runs and lifts when you ask, and you can undo it.</small>
+</div></section>
+
+<section class="band"><div class="in">
+<div class="row" style="justify-content:space-between"><div><h2 id="wt"></h2><p class="dim" id="ws"></p></div><div class="row"><button id="prev" aria-label="Previous week">Previous</button><button id="nowb">This week</button><button id="next" aria-label="Next week">Next</button></div></div>
+<ol class="days" id="days"></ol>
+<div id="plan" aria-live="polite" hidden></div>
+<small>The day after your long run stays fully off. If a week feels like too much, drop the lifting accessories first, then a lift, and keep the runs.</small>
+</div></section>
+
+<section class="band lift" id="liftsec"><div class="in two">
+<div><h2>Conjugate lifting, placed around your key runs</h2><p>Three methods from Louie Simmons and Westside Barbell, each with a job. Squat, bench and deadlift, or a close variation, show up every week.</p><div id="phases"></div></div>
+<div><h2>Your working weights</h2><p>Enter a recent hard set for each lift, up to 10 reps. I use it to estimate your max and set your speed weights.</p>
+<form id="lf"></form><p id="lfm" role="status"></p><small>Uses the Epley formula. Update these every few weeks. New to lifting? Learn the movements with a coach first, and use safety bars or a spotter on heavy squats and presses.</small></div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2 id="gt"></h2>
+<dl class="figs"><div><dt>Weekly miles now</dt><dd class="n" id="f1"></dd><dd class="dim" id="f1n"></dd></div><div><dt>Biggest week in the plan</dt><dd class="n" id="f2"></dd><dd class="dim" id="f2n"></dd></div><div><dt>Goal pace</dt><dd class="n" id="f3"></dd><dd class="dim">every mile</dd></div></dl>
+<div id="gn" style="display:grid;gap:10px"></div>
+<svg class="ch" id="build" height="300" role="img" aria-label="Weekly miles: recent weeks and this plan"></svg>
+<p id="fit" class="dim"></p>
+</div></section>
+
+<section class="band"><div class="in two">
+<div><h2>Pace targets</h2><div id="paces"></div></div>
+<div><h2 id="ht"></h2><p id="hp"></p>
+<div class="row"><input id="hm" inputmode="text" aria-label="Test time" style="width:9em"><button id="hmb">Work it out</button></div><p id="verdict" role="status"></p>
+<small>Uses the Riegel formula (exponent 1.06). It assumes the endurance is there, so treat it as the best case.</small></div>
+</div></section>
+
+<section class="band lift"><div class="in two">
+<div><h2 id="rt"></h2><div id="splits"></div></div>
+<div><h2>Protect the last miles</h2><p id="fuel"></p><p>GPS watches usually measure a race slightly long, so aim a second or two per mile faster than goal pace on the watch.</p><p>Start slower than you want to. Even effort beats surges.</p></div>
+<div style="grid-column:1/-1;justify-self:start"><button id="edit">Change my setup</button></div>
+<small style="grid-column:1/-1">This is training guidance, not medical advice. HERMES stands for Health, Endurance and Running Mentor for Every Step.</small>
+</div></section>
+</main>
+<script src="plan.js"></script>
+<script src="engine.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i);
+const el = (t, a = {}, ...c) => { const n = document.createElement(t); for (const k in a) k.startsWith("on") ? n[k] = a[k] : k === "class" ? n.className = a[k] : a[k] === true ? n.setAttribute(k, "") : a[k] !== false && a[k] != null && n.setAttribute(k, a[k]); n.append(...c.filter(x => x != null && x !== false)); return n; };
+const DN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], fmt = (d, o) => day(d).toLocaleDateString("en-US", o), short = d => fmt(d, { month: "short", day: "numeric" });
+const one = n => String(Math.round(n * 10) / 10);
+
+const S = { runs: [], health: [], fit: null, lifts: [], log: {} };
+let mcp, db, sample, tts, dict, canTool = false, live = false, turns = [], ctl = null, confirming = "", sending = false, flash = "", logReady = false, open = false;
+const today = () => iso(new Date());
+let shown = 0;
+const nowWeek = () => Math.max(0, Math.min(N - 1, weekOf(today())));
+
+function drawRing() {
+  const t = today(), cur = weekOf(t), left = diff(t, RACE), step = 360 / N, top = Math.max(...PLAN.weeks.map(w => w.mi)), pt = (r, a) => { const q = (a - 90) * Math.PI / 180; return `${(300 + r * Math.cos(q)).toFixed(1)} ${(300 + r * Math.sin(q)).toFixed(1)}`; };
+  const arc = (r0, r1, a, b) => `M${pt(r0, a)}L${pt(r1, a)}A${r1} ${r1} 0 0 1 ${pt(r1, b)}L${pt(r0, b)}A${r0} ${r0} 0 0 0 ${pt(r0, a)}Z`;
+  let o = `<defs><radialGradient id="core"><stop offset="0" stop-color="#1d6574"/><stop offset=".7" stop-color="#0b2a31"/><stop offset="1" stop-color="#071a1f"/></radialGradient></defs><g id="sweep">`;
+  for (let i = 0; i < 120; i++) o += `<path d="M${pt(286, i * 3)}L${pt(i % 10 ? 291 : 298, i * 3)}" stroke="${i % 10 ? "#1f7f90" : "#7fe7f5"}" stroke-width="${i % 10 ? 1 : 2}"/>`;
+  o += `</g><circle cx="300" cy="300" r="137" fill="none" stroke="#1f7f90"/>`;
+  PLAN.weeks.forEach((w, i) => {
+    const a = i * step + step * .05, b = a + step * .9, m = planMiles(i), r = 146 + 118 * m / top, done = Math.min(m, i <= cur ? weekMiles(S, i) : 0), mid = (a + b) / 2;
+    o += `<g class="wk" data-w="${i}"><title>Week ${i + 1}: ${one(m)} miles planned</title><path d="${arc(146, 276, a, b)}" fill="transparent"/><path d="${arc(146, r, a, b)}" fill="${i === N - 1 ? "#f5bd4f" : i === cur ? "#1b6f7f" : "#123a44"}" stroke="${i === shown ? "#e6f6f8" : i === cur ? "#7fe7f5" : "#1f7f90"}" stroke-width="${i === shown ? 2.5 : 1}"/>`;
+    if (done) o += `<path d="${arc(146, 146 + 118 * done / top, a, b)}" fill="#7fe7f5"/>`;
+    const [x, y] = pt(Math.max(166, r - 15), mid).split(" "), dark = i === N - 1 || 146 + 118 * done / top > Math.max(166, r - 15);
+    o += `<text x="${x}" y="${+y + 6}" text-anchor="middle" font-size="${N > 20 ? 13 : 17}" font-weight="600" style="fill:${dark ? "#04191d" : "#e6f6f8"}">${Math.round(m)}</text></g>`;
+  });
+  o += `<circle cx="300" cy="300" r="126" fill="url(#core)" stroke="#7fe7f5" stroke-width="2"/><text x="300" y="318" text-anchor="middle" font-size="92" font-weight="300">${left >= 0 ? left : "Done"}</text><text x="300" y="352" text-anchor="middle" font-size="20">${left === 1 ? `day to ${goalText(P.goal)}` : left >= 0 ? `days to ${goalText(P.goal)}` : ""}</text>`;
+  $("ring").innerHTML = o;
+  $("ring").querySelectorAll(".wk").forEach(g => g.onclick = () => { shown = +g.dataset.w; drawRing(); drawWeek(); $("wt").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "center" }); });
+}
+const greet = () => { const h = new Date().getHours(); return `${h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}, ${P.name}.`; };
+const headline = r => r.status === "post" ? "The race is run." : r.status === "done" ? `${one(r.ran)} miles logged.` : r.status === "rest" ? (lift(S, today()) ? `${lift(S, today()).name}. No run.` : "Rest today.") : /^\d/.test(r.x.t) && !r.x.t.includes("×") && r.x.k !== "key" ? r.x.t.replace(/^([\d.]+)/, "$1 miles") : r.x.t;
+function brief() {
+  const t = today(), r = directive(S, t), n = scheduled(S, add(t, 1)), i = weekOf(t), g = lift(S, t), g2 = lift(S, add(t, 1));
+  return [greet(), `${diff(t, RACE)} days to go.`, r.status === "run" ? `Today: ${headline(r)}.` : headline(r), r.x && r.status === "run" ? r.x.why : "", ...r.notes, g ? (g.done ? "Lifting is done." : `Lifting today: ${g.name}. ${g.main}.`) : "", i >= 0 && i < N ? `You have ${one(weekMiles(S, i))} of ${one(weekTarget(i))} miles this week.` : "", n || g2 ? `Tomorrow: ${[n?.t, g2?.name.toLowerCase()].filter(Boolean).join(", then ")}.` : "Tomorrow is a rest day."].filter(Boolean).join(" ").replace(/×/g, "times").replace(/\/mi\b/g, " per mile");
+}
+const weekTarget = i => { let t = 0; for (let k = 0; k < 7; k++) t += scheduled(S, add(weekStart(i), k))?.mi || 0; return t; };
+async function save(d, patch) {
+  const next = { ...(S.log[d] || {}), ...patch }; for (const k in next) if (next[k] === null) delete next[k];
+  S.log = { ...S.log, [d]: next }; if (open) draw();
+  if (!db) { try { localStorage.setItem("hermes", JSON.stringify(S.log)); } catch { flash = "Saving is unavailable here, so this lasts only until you close the page."; draw(); } return; }
+  try { await db.doc("log/" + d).set(next); } catch { flash = "That change did not save. Try again in a moment."; draw(); }
+}
+function watchBtn(d, x) {
+  if (!mcp || !x || ["race", "test"].includes(x.k) || d < today() || diff(today(), d) > 90) return null;
+  if (S.log.plan?.names) { const same = (S.log.plan.names[d] || "") === x.t; return el("small", {}, same ? "On your COROS plan." : "Changed since the upload. Use Update COROS under the week."); }
+  if (S.log[d]?.sent) return el("small", {}, "On your COROS calendar.");
+  if (confirming !== d) return el("button", { onclick: () => { confirming = d; draw(); } }, "Send to watch");
+  return el("div", { class: "row" }, el("small", {}, `Adds "${x.t}" to COROS on ${short(d)}. Any plan already on COROS stays there too.`),
+    el("button", { class: "go", disabled: sending, onclick: async () => {
+      sending = true; draw();
+      try { await mcp.callTool("COROS", "createScheduledWorkout", { date: d.replace(/-/g, ""), course: corosCourse(x) }); confirming = ""; flash = ""; sending = false; await save(d, { sent: true }); }
+      catch (e) { sending = false; confirming = ""; flash = e.code === "approval_required" || e.code === "not_granted" || e.code === "consent_required" ? "COROS was not allowed, so nothing was sent." : "COROS did not confirm the workout. Check your COROS calendar before you try again."; draw(); }
+    } }, sending ? "Sending" : "Add it"), el("button", { onclick: () => { confirming = ""; draw(); } }, "Cancel"));
+}
+const gymBtn = (d, g) => d > today() || (S.lifts.includes(d)) ? null : el("button", { onclick: () => save(d, { lifted: g.done ? null : true }), style: "justify-self:start" }, g.done ? "Undo lift" : "Mark as lifted");
+const gym = (d, g, after) => el("div", { class: "gym" }, el("h3", {}, g.done ? `${g.name}: done` : after ? `Then lift: ${g.name.toLowerCase()}` : g.name), !g.done && el("ul", {}, ...g.ex.map(e => el("li", {}, e))), !g.done && el("small", {}, g.why), gymBtn(d, g));
+function drawDir() {
+  const t = today(), r = directive(S, t), i = weekOf(t), log = S.log[t] || {}, x = r.x, out = [];
+  out.push(el("p", { class: "dim" }, `${greet()} It is ${fmt(t, { weekday: "long", month: "long", day: "numeric" })}.`), el("h2", {}, headline(r)));
+  if (r.status === "run") { out.push(el("ol", { class: "segs" }, ...x.segs.map(g => el("li", {}, segText(g)))), el("p", {}, x.why)); if (["easy", "long"].includes(x.k)) out.push(el("p", { class: "dim" }, `Easy means ${PACE.e.hr}.`)); }
+  if (r.status === "done") out.push(el("p", {}, x ? `The plan asked for ${one(x.mi)}. Eat, sleep, and let it settle.` : "The plan had a rest day here. Keep the next run easy."));
+  if (r.status === "rest" && !r.was && !lift(S, t)) out.push(el("p", {}, "Nothing scheduled. Rest is where the training is absorbed."));
+  r.notes.forEach(n => out.push(el("p", { class: "note" }, n)));
+  if (i >= 0 && i < N) out.push(el("p", { class: "dim" }, `Week ${i + 1} of ${N}: ${one(weekMiles(S, i))} of ${one(weekTarget(i))} miles done.`));
+  if (t <= RACE && !r.ran) out.push(el("div", { class: "row", role: "group", "aria-label": "How do you feel today?" }, el("span", { class: "dim" }, "Today I feel"), ...[["fresh", "Fresh"], ["tired", "Tired"], ["sore", "In pain"]].map(([k, n]) => el("button", { "aria-pressed": String(log.feel === k), onclick: () => save(t, { feel: log.feel === k ? null : k }) }, n))));
+  const acts = [tts && el("button", { class: "go", id: "say", onclick: speak }, "Brief me")];
+  if (r.status === "run") acts.push(el("button", { onclick: () => save(t, { done: x.mi }) }, "Mark as run"), watchBtn(t, x));
+  if (log.done) acts.push(el("button", { onclick: () => save(t, { done: null }) }, "Undo mark"));
+  if (log.ov) acts.push(el("button", { onclick: () => save(t, { ov: null }) }, "Restore original run"));
+  if (acts.some(Boolean)) out.push(el("div", { class: "row" }, ...acts));
+  const g = lift(S, t); if (g) out.push(gym(t, g, r.status === "run"));
+  if (flash) out.push(el("p", { class: "note", role: "status" }, flash));
+  $("dir").replaceChildren(...out);
+}
+// ---- Whole plan to COROS ----
+let up = { step: "", others: [], msg: "" };
+const denied = e => ["approval_required", "not_granted", "consent_required"].includes(e.code);
+const library = async () => { const r = await mcp.callTool("COROS", "queryTrainingPlanLibrary", {}, { cache: false }), t = asText(r.payload ?? r.content); if (!/Training Plan Library|Plan ID|no .*plan/i.test(t)) throw { code: "unreadable" }; return parsePlans(t); };
+const reason = e => e?.code === "tool_error" && e.message ? ` It said: ${String(e.message).slice(0, 240)}` : "";
+const setUp = o => { up = { ...up, ...o }; drawPlan(); };
+async function startUpload() {
+  setUp({ step: "busy", msg: "Checking your COROS plans" }); $("plan").scrollIntoView({ block: "center" });
+  try { const l = await library(); const mine = l.find(p => p.name === planName()); if (mine) { await save("plan", { start: mine.start, names: {} }); return setUp({ step: "", msg: "COROS already has a HERMES plan for this race, so I linked to it and did not add a second copy. Press Update COROS to make it match this page." }); }
+    setUp({ step: "confirm", others: l.filter(p => p.end >= today()), msg: "" }); }
+  catch (e) { setUp({ step: "", msg: denied(e) ? "COROS was not allowed, so nothing was sent." : "I could not check your COROS plans, so nothing was sent. Try again shortly." }); }
+}
+async function doUpload() {
+  const now = today(), p = corosPlan(S, now); let err = null;
+  setUp({ step: "busy", msg: "Uploading. Keep this page open." });
+  try { await mcp.callTool("COROS", "createTrainingPlan", p.body); } catch (e) { err = e; }
+  if (err && denied(err)) return setUp({ step: "", msg: "COROS was not allowed, so nothing was sent." });
+  try { // the library is the proof, whatever the upload call said
+    if ((await library()).some(q => q.name === planName())) { await save("plan", { start: now, names: p.names }); return setUp({ step: "", msg: `Done. ${Object.keys(p.names).length} runs are on your COROS calendar. Sync your watch to get them.` }); }
+    setUp({ step: "", msg: `COROS did not save the plan, so nothing was added.${reason(err)}` });
+  } catch { setUp({ step: "", msg: "I could not confirm the upload. Look for the plan in the COROS app before you try again." }); }
+}
+async function doUpdate(list) {
+  const sent = S.log.plan; setUp({ step: "busy", msg: "Updating COROS" });
+  try { const p = (await library()).find(q => q.name === planName() && q.editable);
+    if (!p) { await save("plan", { start: null, names: null }); return setUp({ step: "", msg: "This plan is no longer running on COROS. Upload it again if you want it back." }); }
+    await mcp.callTool("COROS", "updateTrainingPlan", planUpdate(p.id, sent, list));
+    const names = { ...sent.names }; list.forEach(({ d, x }) => { if (x) names[d] = x.t; else delete names[d]; });
+    await save("plan", { names }); setUp({ step: "", msg: "COROS is up to date. Sync your watch to get the changes." });
+  } catch (e) { setUp({ step: "", msg: denied(e) ? "COROS was not allowed, so nothing changed." : `COROS did not confirm the update.${reason(e)} Check the COROS app, then try again.` }); }
+}
+function drawPlan() {
+  const now = today(), sent = S.log.plan?.names ? S.log.plan : null, body = mcp && logReady && corosPlan(S, now), out = [], busy = up.step === "busy";
+  $("plan").hidden = !mcp || !logReady || now > RACE || (!sent && !body && N - weekOf(now) <= 16); $("upb").hidden = $("plan").hidden || !!sent; $("upb").disabled = busy;
+  if ($("plan").hidden) return;
+  if (sent) { const ch = planChanges(S, sent, now);
+    out.push(el("h3", {}, "Your plan is on COROS"), el("p", { class: "dim" }, ch.length ? `Changed here since then: ${ch.slice(0, 6).map(c => `${short(c.d)} (${c.x ? c.x.t : "rest"})`).join(", ")}${ch.length > 6 ? ` and ${ch.length - 6} more` : ""}.` : "Every run matches."));
+    if (ch.length) out.push(el("div", { class: "row" }, el("button", { class: "go", disabled: busy, onclick: () => doUpdate(ch) }, "Update COROS")));
+  } else if (!body) {
+    out.push(el("h3", {}, "Too early to upload"), el("p", { class: "dim" }, `COROS takes plans of up to 16 weeks, so you can upload this one from ${short(weekStart(N - 16))}. Until then, send runs to your watch one at a time.`)); $("upb").hidden = true;
+  } else {
+    const n = Object.keys(body.names).length;
+    out.push(el("h3", {}, "Put this plan on your watch"));
+    if (up.step === "confirm") { out.push(el("p", {}, `This adds ${n} runs to your COROS calendar, from ${short(Object.keys(body.names)[0])} through race day, with paces and repeats.`));
+      if (up.others.length) out.push(el("p", { class: "note" }, `${up.others.map(o => o.name).join(" and ")} ${up.others.length > 1 ? "are" : "is"} already running on COROS. Uploading keeps it, so you will see both sets of runs. To see only this plan, end the other one in the COROS app.`));
+      out.push(el("div", { class: "row" }, el("button", { class: "go", onclick: doUpload }, "Upload it"), el("button", { onclick: () => setUp({ step: "" }) }, "Cancel")));
+    } else out.push(el("p", { class: "dim" }, `Uploads all ${n} remaining runs to COROS in one go.`), el("div", { class: "row" }, el("button", { class: "go", disabled: busy, onclick: startUpload }, "Upload plan to COROS")));
+  }
+  if (up.msg) out.push(el("p", { class: "note", role: "status" }, up.msg));
+  $("plan").replaceChildren(...out);
+}
+function drawWeek() {
+  const i = shown, t = today(), a = weekStart(i), sc = weekScale(S, i) < .97 && i <= weekOf(t);
+  $("wt").textContent = `Week ${i + 1}: ${PLAN.weeks[i].p.toLowerCase()}`;
+  $("ws").textContent = `${short(a)} to ${short(add(a, 6))}. ${one(weekTarget(i))} miles planned${i <= weekOf(t) ? `, ${one(weekMiles(S, i))} logged` : ""}.${sc ? " Trimmed to match your recent mileage." : ""}`;
+  $("prev").disabled = i === 0; $("next").disabled = i === N - 1;
+  $("days").replaceChildren(...DN.map((n, k) => {
+    const d = add(a, k), x = i > weekOf(t) && !S.log[d]?.ov ? planDay(d) : scheduled(S, d), ran = milesOn(S, d), unseen = d < t && d > lastSync(S), before = d < P.made;
+    const right = !x && !ran ? (lift(S, d)?.done ? "lifted" : "") : ran ? `${one(ran)} run` : !x ? "" : d < t ? (before ? "" : unseen ? (live ? "not synced" : "not logged") : "missed") : `${one(x.mi)} mi`, date = el("span", { class: d === t ? "now" : "dim" }, `${n} ${short(d)}`);
+    const g = lift(S, d);
+    if (!x && !g) return el("li", {}, el("div", { class: "rest" }, date, el("span", { class: "dim" }, S.log[d]?.ov || S.log[d]?.lov ? "Rest, changed by you" : "Rest"), S.log[d]?.ov || S.log[d]?.lov ? el("button", { onclick: () => save(d, { ov: null, lov: null }) }, "Restore") : el("span", { class: "dim" }, right)));
+    return el("li", {}, el("details", { class: x ? x.k : "", open: d === t || confirming === d }, el("summary", {}, date, el("span", {}, el("b", {}, x ? x.t : g.name), x && g && el("span", { class: "dim" }, ` + ${g.name.toLowerCase()}`)), el("span", { class: "dim" }, right)),
+      el("div", { class: "more" }, ...(x ? [...x.segs.map(q => el("span", {}, segText(q))), el("span", { class: "dim" }, x.why)] : []), g && gym(d, g, !!x), d !== t && watchBtn(d, x), S.log[d]?.ov && el("button", { onclick: () => save(d, { ov: null }), style: "justify-self:start" }, "Restore original run"), S.log[d]?.lov && el("button", { onclick: () => save(d, { lov: null }), style: "justify-self:start" }, "Restore original lift"))));
+  }));
+}
+function bars(svg, H, f) { const W = svg.clientWidth || 600; svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = f(W); }
+function drawCharts() {
+  if (!open) return;
+  bars($("build"), 300, W => { const past = S.runs.length ? weekTotals(S.runs, P.start, 8) : [], all = [...past.map(w => ({ mi: w.mi, past: true })), ...PLAN.weeks.map((w, i) => ({ mi: i === N - 1 ? w.mi - w.long.mi : w.mi }))], g = W / all.length, top = Math.max(...all.map(a => a.mi)) * 1.15 || 1, y = m => 262 - m / top * 230; let o = "";
+    const plan = all.slice(past.length).map(a => a.mi), best = past.length + plan.indexOf(Math.max(...plan));
+    all.forEach((a, i) => { o += `<rect x="${(i * g + 1).toFixed(1)}" y="${y(a.mi).toFixed(1)}" width="${(g - 2).toFixed(1)}" height="${(262 - y(a.mi)).toFixed(1)}" fill="${a.past ? "#47656c" : "#7fe7f5"}"><title>${a.past ? "Ran" : "Planned"}: ${one(a.mi)} miles</title></rect>`;
+      if (i === past.length || i === best) o += `<text x="${((i + .5) * g).toFixed(1)}" y="${(y(a.mi) - 7).toFixed(1)}" text-anchor="middle" style="fill:#e6f6f8">${Math.round(a.mi)}</text>`; });
+    return o + `<text x="0" y="284">${past.length ? "8 weeks before the plan" : "Week 1"}</text><text x="${W}" y="284" text-anchor="end">Race week, without the race</text>` + (past.length ? `<text x="0" y="18" style="fill:#9dbac0">What you ran</text><text x="100" y="18" style="fill:#7fe7f5">This plan</text>` : ""); });
+}
+function draw() {
+  if (!open) return; drawRing(); drawDir(); drawWeek(); drawPlan(); drawLifts(); drawGoal(); drawCharts();
+}
+function drawGoal() {
+  const w = weakSpot(S, today()), a = assess(P, PLAN), h = S.runs.length ? fromHistory(S.runs, today()) : null, D = DIST[P.dist];
+  $("gt").textContent = w ? w.t : a.level === "risky" ? "This goal needs a second look." : a.level === "stretch" ? "Ambitious, and worth training for." : "Here is the climb to race day.";
+  $("f1").textContent = h ? h.weekly : one(P.weekly); $("f1n").textContent = h ? "average of your last 4 full weeks" : "from your setup";
+  $("f2").textContent = Math.round(PLAN.peakMiles); $("f2n").textContent = `longest run ${PLAN.peakLong} miles`; $("f3").textContent = clock(P.goal / D.mi);
+  $("gn").replaceChildren(...(w ? [el("p", {}, w.b)] : []), ...a.notes.map(n => el("p", { class: a.level === "risky" ? "note" : "" }, n)));
+  $("fit").textContent = S.fit ? `COROS currently predicts a ${S.fit.marathon} marathon and a ${S.fit.half} half, with a VO2 max of ${S.fit.vo2}.` : "";
+}
+// Everything that depends only on the profile.
+function drawProfile() {
+  const D = DIST[P.dist], g = Math.floor(P.goal / D.mi), at = n => clock(g + n), test = Object.entries(PLAN.runs).find(([, x]) => x.k === "test")?.[0], full = P.dist === "marathon";
+  $("paces").replaceChildren(...["e", "m", "t", "i"].map(z => el("div", { class: "pace" }, el("span", {}, PACE[z].name), el("b", {}, paceText(z)), el("small", {}, `Effort: ${PACE[z].hr}.`))));
+  $("ht").textContent = test ? `${fmt(test, { month: "long", day: "numeric" })} tests the goal` : "Check your goal";
+  $("hp").textContent = `Enter your ${full ? "half marathon" : "10K"} time, from ${test ? "the test or " : ""}any recent race.`;
+  $("hm").value = clock(P.goal / (D.mi / D.testMi) ** 1.06); $("verdict").textContent = "";
+  $("rt").textContent = `Race day, ${fmt(RACE, { month: "long", day: "numeric" })}`;
+  $("splits").replaceChildren(...(full ? [["Miles 1 to 3", at(10), "Let people pass."], ["Miles 4 to 20", at(-3), "Quiet and even. You should be able to speak in short phrases."], ["Mile 21 to the finish", at(3), "Allows a small slowdown and still finishes on time."]] : [["Miles 1 and 2", at(8), "Let people pass."], ["Miles 3 to 10", at(-2), "Settle in. Hard, but under control."], ["Mile 11 to the finish", at(-1), "Hold on, then use what is left."]]).map(([a, b, c]) => el("div", { class: "split" }, el("span", {}, a), el("b", {}, b), el("small", {}, c))));
+  $("fuel").textContent = full ? "Most runners do well on 60 to 75 g of carbs an hour, starting by mile 4. That is a gel about every 25 minutes. Use the long runs to find out what your stomach accepts." : "If you will be out for more than 75 minutes, take 30 to 60 g of carbs an hour. Try it on long runs before race day.";
+  $("liftsec").hidden = !P.lift; chips();
+}
+$("phases").append(...[["Max effort", "Work up to a heavy set, and change the lift every time. Upper body alternates weekly with dynamic effort."], ["Dynamic effort", "Light weight moved as fast as possible, in a three-week wave of 50, 55 and 60% plus bands."], ["Repetition", "Rows, hamstrings, back, calves and trunk after every main lift. This is what keeps you well rounded."]].map(([a, c]) => el("div", { class: "pace" }, el("span", {}, a), el("small", {}, c))),
+  el("p", {}, "I cut Westside's usual volume because running comes first. Heavy work eases off in every lighter week, and all leg lifting ends about 11 days before your race."),
+  el("p", {}, el("small", {}, "Sources: "), ...[["three-day conjugate schedule", "https://www.westside-barbell.com/a/blog/basic-three-day-conjugate-training-schedule"], ["the conjugate method", "https://westside-barbell.com/pages/conjugate-method"]].flatMap(([t, u], n) => [n ? " and " : "", el("a", { href: u, style: "color:var(--arc)" }, t)]), el("small", {}, " by Westside Barbell.")));
+const LK = [["bench", "Bench"], ["squat", "Squat"], ["deadlift", "Deadlift"]];
+$("lf").append(...LK.map(([k, n]) => el("div", {}, el("label", { for: "w-" + k }, n), el("input", { id: "w-" + k, inputmode: "decimal", placeholder: "Pounds", autocomplete: "off" }), el("span", { class: "dim" }, "×"), el("input", { id: "r-" + k, inputmode: "numeric", placeholder: "Reps", "aria-label": n + " reps", autocomplete: "off" }), el("small", { id: "m-" + k }))), el("button", { class: "go", id: "lfb" }, "Set my weights"));
+let filled = false;
+function drawLifts() {
+  const v = S.log.lifts; if (v && !filled) { filled = true; LK.forEach(([k]) => { if (v[k] && !$("w-" + k).value) { $("w-" + k).value = v[k][0]; $("r-" + k).value = v[k][1]; } }); }
+  LK.forEach(([k]) => $("m-" + k).textContent = oneRep(v?.[k]) ? `Estimated max: ${Math.round(oneRep(v[k]))} lb` : "");
+}
+$("lf").onsubmit = e => {
+  e.preventDefault(); const o = {}, bad = [];
+  LK.forEach(([k, n]) => { const w = $("w-" + k).value.trim(), r = $("r-" + k).value.trim(); if (!w && !r) { o[k] = null; return; } if (+w >= 20 && +w <= 1000 && Number.isInteger(+r) && +r >= 1 && +r <= 10) o[k] = [+w, +r]; else bad.push(n.toLowerCase()); });
+  if (bad.length) { $("lfm").textContent = `Check ${bad.join(" and ")}: weight from 20 to 1,000 lb, and 1 to 10 reps.`; return; }
+  $("lfm").textContent = "Set. Your speed sessions now show weights."; filled = true; save("lifts", o);
+};
+function verdict() {
+  const D = DIST[P.dist], v = $("hm").value.trim(), t = secs(v), pace = t / D.testMi;
+  if (!/^(\d:)?\d?\d:\d\d$/.test(v) || !(pace > 240 && pace < 1200)) { $("verdict").textContent = `Enter the time as ${P.dist === "marathon" ? "h:mm:ss, such as 1:55:00" : "mm:ss, such as 52:30"}.`; return; }
+  const m = riegel(t, D.testMi, D.mi);
+  $("verdict").textContent = `That points to about ${clock(m)}. ` + (m <= P.goal * 1.0005 ? `${goalText(P.goal)} is on.` : m <= P.goal * 1.015 ? `${goalText(P.goal)} is a stretch. Start at ${clock(m / D.mi)} a mile and speed up late only if it feels easy.` : `Change the goal. Racing at ${clock(m / D.mi)} a mile gives you a strong finish.`);
+}
+$("hmb").onclick = verdict; $("hm").onkeydown = e => e.key === "Enter" && verdict();
+$("prev").onclick = () => { shown--; drawRing(); drawWeek(); }; $("next").onclick = () => { shown++; drawRing(); drawWeek(); };
+$("nowb").onclick = () => { shown = nowWeek(); drawRing(); drawWeek(); };
+
+// ---- COROS ----
+const CALLS = () => [["querySportRecords", { startDate: add(today(), -210).replace(/-/g, ""), endDate: today().replace(/-/g, ""), sportTypeCodes: [100, 101, 102, 103, 402], limit: 300 }], ["queryDailyHealthData", { days: 14 }], ["queryEvoLab", {}]];
+function take(tool, res) {
+  const p = res.payload ?? res.content;
+  if (tool === "querySportRecords") { const r = parseRuns(p); live = true; if (!r.length) return false; S.runs = r; S.lifts = parseLifts(p); }
+  if (tool === "queryDailyHealthData") { const h = parseHealth(p); if (h.length) S.health = h; }
+  if (tool === "queryEvoLab") S.fit = parseFitness(p) || S.fit;
+  if (S.fit && open && S.fit.thrHr && S.fit.thrHr !== P.thrHr) save("profile", { thrHr: S.fit.thrHr }).then(load);
+  return true;
+}
+function syncLine(err) {
+  const l = lastSync(S), gap = l ? diff(l, today()) : 0, t = err || (live ? `COROS connected. ${l ? `Latest from your watch: ${short(l)}.` : "No runs found yet."}${gap > 1 ? " Sync your watch to update it." : ""}` : mcp ? "Checking COROS" : "No watch connected. Mark runs as you do them.");
+  $("sync").textContent = t; $("sc").textContent = t;
+}
+const why = e => ({ needs_reauth: "COROS needs you to sign in again.", server_not_connected: "COROS is not connected to this account.", rate_limited: "COROS is busy. Try again shortly." })[e.code] || "COROS did not answer.";
+async function sync() {
+  $("syncb").disabled = true; $("sync").textContent = "Syncing COROS";
+  const r = await Promise.allSettled(CALLS().map(([t, i]) => mcp.callTool("COROS", t, i, { cache: false }).then(x => take(t, x))));
+  $("syncb").disabled = false; draw(); syncLine(r[0].status === "rejected" ? why(r[0].reason) : r[0].value === false ? "COROS answered, but I found no recent runs." : "");
+}
+
+// ---- Voice and conversation ----
+async function speak() { try { await tts.speak(brief(), { voice: "glassy", language: "en" }); } catch (e) { if (e.code === "not_granted") { tts = null; drawDir(); } } }
+let voice = false; $("upb").onclick = startUpload;
+function context() {
+  const t = today(), next = [...Array(21)].map((_, k) => { const d = add(t, k), x = scheduled(S, d); const g = lift(S, d); return `${d} ${fmt(d, { weekday: "short" })}: ${g ? `LIFT ${g.name} (${g.k}): ${g.ex.join(", ")} | ` : ""}RUN ${x ? `${x.k} | ${x.t} | ${x.segs.map(segText).join("; ")}` : "rest"}`; }).join("\n");
+  const later = PLAN.weeks.map((w, i) => `Week ${i + 1} from ${weekStart(i)}: ${w.p}, ${one(w.mi)} mi, long run: ${w.long?.t ?? "none"}`).join("\n");
+  const runs = S.runs.slice(0, 25).map(r => `${r.d}: ${r.mi.toFixed(1)} mi, ${clock(r.s / r.mi)}/mi, ${r.hr ?? "?"} bpm${r.in ? ", treadmill" : ""}`).join("\n"), D = DIST[P.dist], weak = weakSpot(S, t);
+  return `You are HERMES (Health, Endurance and Running Mentor for Every Step), a composed, dry-witted running coach. Be warm, direct and brief: usually under 120 words, plain text, no Markdown, no headings. Use miles.
+The runner's name, as typed: ${JSON.stringify(P.name)}. Goal: ${goalText(P.goal)} ${D.name.toLowerCase()} (${clock(P.goal / D.mi)}/mi) on ${RACE}. Today is ${t}. At setup they ran ${P.weekly} miles a week, longest ${P.longest}. ${P.recent ? `Fitness basis: ${clock(P.recent.s)} for ${one(P.recent.mi)} miles${P.recent.coros ? " (COROS prediction)" : ""}.` : "No recent race time given."}
+Read of the goal: ${assess(P, PLAN).notes.join(" ")}${weak ? ` ${weak.t} ${weak.b}` : ""}
+Paces: ${Object.keys(PACE).map(z => `${PACE[z].name} ${paceText(z)}`).join("; ")}.
+Recommendation showing today: ${brief()}
+COROS: ${JSON.stringify(S.fit)}. Latest data from the watch: ${lastSync(S) || "none, no watch connected"}. Later days may be unsynced, so do not call them missed.
+Next 21 days:\n${next}\nWhole plan:\n${later}\nRecent runs:\n${runs}
+${P.lift ? `Lifting: ${P.lift} days a week on Louie Simmons's conjugate method, scaled down for run training. Max effort lifts rotate, reps stop short of failure, and accessories cover weak points. Running comes first: heavy legs never go the day after the long run or the day before a long or key run. Lifts are not sent to COROS.` : "They chose no lifting."}
+Rules: never stack two hard days, never make up more than one missed run, keep weekly growth gentle, and never invent data. For sharp or lasting pain, chest pain, dizziness or fainting, tell them to stop running and get medical care. ${canTool ? "When they ask to move, shorten, swap or drop a run, use change_run " + (P.lift ? " or change_lift" : "") + " for each affected day (to move a lift, set none on the old day and the lift on the new one), then say what changed. If the plan was uploaded to COROS, remind them to press Update COROS. Do not change anything they did not ask for." : "You cannot change the plan from here, so describe the change instead."}`;
+}
+const TOOL = { name: "change_run", description: "Replaces the planned run on one date, today or later, and saves it. Returns a confirmation. Use kind rest to clear a day. The new run is an easy-paced run.", inputSchema: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD" }, kind: { type: "string", enum: ["easy", "long", "rest"] }, miles: { type: "number" }, reason: { type: "string" } }, required: ["date", "kind"] },
+  async execute({ date, kind, miles, reason }) {
+    const d = String(date), m = half(Number(miles) || 0);
+    if (!/^\d{4}-\d\d-\d\d$/.test(d) || iso(day(d)) !== d || d < today() || d >= RACE) throw new Error("Date must be from today up to the day before the race.");
+    if (!["easy", "long", "rest"].includes(kind)) throw new Error("Unknown kind.");
+    if (kind !== "rest" && (m < 1 || m > 20)) throw new Error("Miles must be from 1 to 20.");
+    await save(d, { ov: kind === "rest" ? { k: "rest" } : { k: kind, mi: m, t: `${m} ${kind}`, why: String(reason || "Changed at your request.").slice(0, 200) }, sent: null });
+    return `${d} is now ${kind === "rest" ? "rest" : m + " miles " + kind}.`;
+  } };
+const TOOL2 = { name: "change_lift", description: "Sets which lifting session is on one date, today or later, and saves it. Use none to clear it. Returns a confirmation.", inputSchema: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD" }, session: { type: "string", enum: ["upper", "heavy", "speed", "none"], description: "upper body, heavy (max effort lower), speed (dynamic effort lower)" } }, required: ["date", "session"] },
+  async execute({ date, session }) {
+    const d = String(date);
+    if (!/^\d{4}-\d\d-\d\d$/.test(d) || iso(day(d)) !== d || d < today() || d >= RACE) throw new Error("Date must be from today up to the day before the race.");
+    if (!["upper", "heavy", "speed", "none"].includes(session)) throw new Error("Unknown session.");
+    if (["heavy", "speed"].includes(session) && diff(d, RACE) < 10) throw new Error("No heavy leg work in the last ten days before the race.");
+    await save(d, { lov: session }); return `${d} lifting is now ${LIFT_KINDS[session] || "off"}.`;
+  } };
+async function ask(text) {
+  text = text.trim(); if (!text || ctl) return;
+  $("q").value = ""; ctl = new AbortController(); $("send").hidden = true; $("stop").hidden = false;
+  const a = el("div", {}, "One moment."); $("log").append(el("div", { class: "me" }, text), a); turns.push({ role: "user", content: text });
+  try {
+    const o = { cache: false, signal: ctl.signal, onText: ({ text }) => a.textContent = text }; if (canTool) o.tools = P.lift ? [TOOL, TOOL2] : [TOOL];
+    const r = await sample([{ role: "user", content: context() }, ...turns.slice(-12)], o);
+    a.textContent = r.text; turns.push({ role: "assistant", content: r.text });
+    if (voice && tts) tts.speak(r.text.slice(0, 1900), { voice: "glassy" }).catch(() => {});
+  } catch (e) {
+    turns.pop(); a.textContent = e.text || ({ cancelled: "Stopped.", not_granted: "Claude is not allowed on this page, so I can't answer. The plan still works.", rate_limited: "I've reached a usage limit. Try again later.", refused: "I can't help with that one." }[e.code] || "That didn't go through. Try again.");
+  }
+  ctl = null; $("send").hidden = false; $("stop").hidden = true;
+}
+$("askf").onsubmit = e => { e.preventDefault(); ask($("q").value); };
+$("stop").onclick = () => ctl?.abort();
+const chips = () => P && $("quick").replaceChildren(...["How is my week going?", `Am I on track for ${goalText(P.goal)}?`, "I missed a run. What now?"].map(q => el("button", { onclick: () => ask(q) }, q)), ...(tts ? [el("button", { "aria-pressed": String(voice), onclick: () => { voice = !voice; if (!voice) tts.stop(); chips(); } }, "Speak replies")] : []));
+
+// ---- Setup ----
+let touched = false, gotRuns = false, ready = false;
+function suggest() { // fill mileage from the watch unless the runner typed their own
+  const h = S.runs.length ? fromHistory(S.runs, today()) : null; $("shist").hidden = !h;
+  if (h) { if (!touched) { $("s-weekly").value = h.weekly; $("s-longest").value = h.longest; } $("shist").textContent = `COROS shows ${h.weekly} miles a week over your last four full weeks, and a longest run of ${h.longest}.`; }
+  if (S.fit?.half) $("srh").textContent = `This sets your training paces. Leave it at None to use COROS's prediction for you, a ${S.fit.half} half marathon.`;
+}
+function showSetup(p) {
+  open = false; $("wait").hidden = true; $("app").hidden = true; $("setup").hidden = false; $("scancel").hidden = !P; $("serr").textContent = ""; touched = !!p;
+  if (p) { for (const k of ["name", "dist", "race", "days", "weekly", "longest", "longDay", "lift"]) $("s-" + k).value = p[k]; $("s-goal").value = goalText(p.goal); if (p.recent && !p.recent.coros) { $("s-rd").value = String(p.recent.mi); $("s-rt").value = clock(p.recent.s); } }
+  suggest(); syncLine(); scrollTo(0, 0);
+}
+function load() { // open the plan if there is a profile, otherwise the setup screen
+  const p = S.log.profile || {};
+  if (!p.race || checkProfile(p, p.made || today()).length) { P = null; return showSetup(null); }
+  const first = !open; setProfile(p); if (first) shown = nowWeek();
+  open = true; $("wait").hidden = true; $("setup").hidden = true; $("app").hidden = false; drawProfile(); draw(); syncLine();
+}
+["s-weekly", "s-longest"].forEach(i => $(i).oninput = () => touched = true);
+$("edit").onclick = () => showSetup(P); $("scancel").onclick = () => { open = false; load(); };
+$("sf").onsubmit = async e => {
+  e.preventDefault(); const v = k => $("s-" + k).value.trim(), num = k => v(k) === "" ? NaN : Number(v(k)), now = today(), gt = v("goal"), rt = v("rt"), rd = Number(v("rd"));
+  const goal = /^\d:\d\d$/.test(gt) ? secs(gt) * 60 : /^\d:\d\d:\d\d$/.test(gt) ? secs(gt) : NaN, okTime = /^(\d:)?\d?\d:\d\d$/.test(rt);
+  const recent = rd ? { mi: rd, s: okTime ? secs(rt) : 0 } : S.fit?.half ? { mi: 13.1094, s: secs(S.fit.half), coros: true } : null;
+  const p = { name: v("name").slice(0, 40), dist: v("dist"), race: v("race"), goal, weekly: num("weekly"), longest: num("longest"), days: num("days"), longDay: v("longDay"), lift: num("lift"), recent, thrHr: S.fit?.thrHr || P?.thrHr || null, start: monday(now), made: now };
+  const bad = checkProfile(p, now); if (bad.length) { $("serr").textContent = bad.join(" "); return; }
+  const old = P, moved = old && (old.race !== p.race || old.dist !== p.dist);
+  $("sgo").disabled = true;
+  if (moved && S.log.plan?.names) { await save("plan", { start: null, names: null }); up.msg = "Your race changed. End the old HERMES plan in the COROS app, then upload this one."; }
+  await save("profile", p); $("sgo").disabled = false; open = false; load(); scrollTo(0, 0);
+};
+
+const hot = window.claude?.hot;
+function boot(d) {
+  if (d?.q) $("q").value = d.q; if (Array.isArray(d?.turns)) { turns = d.turns; turns.forEach(t => $("log").append(el("div", { class: t.role === "user" ? "me" : "" }, t.content))); }
+  $("askf").hidden = true; $("quick").hidden = true;
+  new ResizeObserver(drawCharts).observe($("app"));
+  let seen = today(); setInterval(() => { if (today() !== seen) { seen = today(); draw(); syncLine(); } }, 60000);
+  const use = n => window.claude?.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
+  const local = () => { try { S.log = JSON.parse(localStorage.getItem("hermes")) || {}; } catch { S.log = {}; } logReady = true; load(); };
+  use("db").then(x => { db = x; if (!db) return local();
+    const slow = setTimeout(() => { if (!ready) $("wait").textContent = "Still loading your saved plan. Reload the page if this does not finish."; }, 10000);
+    db.collection("log").onSnapshot(s => {
+      if (!s.docs.length && s.metadata?.fromCache) return; // an empty cache does not mean nothing is saved
+      clearTimeout(slow); const l = {}; s.docs.forEach(k => l[k.id] = k.data()); const was = JSON.stringify(S.log.profile); S.log = l; logReady = true;
+      if (!ready || (open && JSON.stringify(l.profile) !== was)) { ready = true; load(); } else draw();
+    }, () => { if (!ready) $("wait").textContent = "Your saved plan did not load. Reload to try again."; else { flash = "Your saved check-ins did not load. Reload to try again."; draw(); } }); });
+  use("mcp").then(x => { mcp = x; syncLine(); if (!mcp) return; $("syncb").hidden = false; $("syncb").onclick = sync; draw();
+    CALLS().forEach(([t, i]) => mcp.watchTool("COROS", t, i, ev => { if (ev.type === "data") { const ok = take(t, ev.result); open ? draw() : suggest(); syncLine(ok ? "" : "COROS answered, but I found no recent runs."); } else if (t === "querySportRecords") syncLine(why(ev.error)); })); });
+  use("tts").then(x => { tts = x; if (open) drawDir(); chips(); });
+  use("sample").then(async x => { sample = x; if (!x) { $("askn").textContent = "Conversation needs Claude, which is not available in this view."; return; } canTool = !!(await x.limits().catch(() => null))?.tools; $("askf").hidden = false; $("quick").hidden = false; chips(); });
+  use("dictation").then(x => { dict = x; if (!x) return; let on = false, base = ""; $("mic").hidden = false;
+    x.onPartial(({ text }) => $("q").value = (base + " " + text).trim()); x.onFinal(({ text }) => { base = (base + " " + text).trim(); $("q").value = base; });
+    x.onState(({ state }) => { on = state === "listening"; $("mic").textContent = on ? "Finish" : "Dictate"; });
+    $("mic").onclick = () => { if (on) x.stop(); else { base = $("q").value; x.start().catch(e => { if (e.code === "not_granted") $("mic").hidden = true; }); } }; });
+}
+hot?.snapshot?.(() => ({ q: $("q").value, turns: turns.slice(-12) }));
+hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
+}
+</script></body></html>
